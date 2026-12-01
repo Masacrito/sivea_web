@@ -1,0 +1,181 @@
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+@import 'tailwindcss';
+
+/*
+ * Identidad "Humanismo que Transforma" (Gobierno de Chiapas 2024–2030).
+ * Ajustes de accesibilidad (WCAG AA) sobre la paleta oficial:
+ *  - Texto blanco sobre jade #009887 da 3.6:1 → los botones y enlaces usan jade-700 #007a6e (5.2:1).
+ *  - El jade oficial queda para acentos, bordes activos y anillos de foco (≥ 3:1 en elementos no textuales).
+ *  - El gris de texto secundario se oscurece a #5b6472 para pasar 4.5:1 sobre el fondo.
+ * Tipografía: Novecento Wide y Gilroy son de licencia. Títulos: Archivo en ancho expandido (125),
+ * el equivalente libre más cercano a Novecento Wide. Texto e interfaz: Geist; usuarios, claves
+ * y cifras: Geist Mono (la pareja que piden design-taste-frontend-v1 y minimalist-ui, igual que el COBACH).
+ * Auto-hospedadas con Fontsource: funcionan aunque la red institucional bloquee Google Fonts.
+ *
+ * Skills aplicadas: humanismo-frontend (identidad), minimalist-ui y design-taste-frontend-v1
+ * (sombras < 0.05 y tintadas, una sola animación de entrada, Phosphor, sin Inter), y la auditoría
+ * de redesign-existing-projects. Cuando chocan, manda Humanismo: es la identidad que exige el cliente
+ * (p. ej. el menú lateral oscuro).
+ */
+@theme {
+  --color-jade: #009887;
+  --color-jade-700: #007a6e;
+  --color-jade-800: #00655b;
+  --color-jade-50: #e6f7f5;
+  --color-magenta: #c90166;
+  --color-magenta-50: #fce4f1;
+  --color-cinabrio: #ae192d;
+  --color-cinabrio-50: #fdecea;
+  --color-arena: #d3c2b4;
+  --color-fondo: #f7f5f2;
+  --color-superficie: #ffffff;
+  --color-texto: #1f2933;
+  --color-texto-suave: #5b6472;
+  --color-borde: #e5e7eb;
+  --color-noche: #1f2933;
+  --color-noche-texto: #b8c2cc;
+
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --font-titulo: 'Archivo Variable', 'Arial Narrow', Arial, sans-serif;
+
+  --radius-tarjeta: 18px;
+  --radius-campo: 12px;
+  --radius-boton: 10px;
+
+  /* Sombras casi inexistentes y tintadas con el tono del texto (minimalist-ui: opacidad < 0.05).
+     La elevada es solo para lo que flota de verdad: el menú móvil. */
+  --shadow-suave: 0 1px 2px rgb(31 41 51 / 0.04);
+  --shadow-elevada: 0 24px 48px -16px rgb(31 41 51 / 0.22);
+
+  --ease-salida: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Escala de capas: nada de z-[9999] */
+  --z-index-menu-fondo: 30;
+  --z-index-menu: 40;
+  --z-index-aviso: 50;
+}
+
+@layer base {
+  html {
+    background: var(--color-fondo);
+    color: var(--color-texto);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    line-height: 1.15;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-jade);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Títulos institucionales: ancho expandido, mayúsculas, solo en encabezados de página */
+  .titulo-institucional {
+    font-family: var(--font-titulo);
+    font-stretch: 125%;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+  }
+
+  .boton-primario {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-boton);
+    background: var(--color-jade-700);
+    padding: 0.7rem 1.5rem;
+    font-weight: 650;
+    color: #fff;
+    transition:
+      background-color 200ms var(--ease-salida),
+      transform 200ms var(--ease-salida);
+
+    &:hover {
+      background: var(--color-jade-800);
+    }
+
+    &:active {
+      transform: scale(0.98);
+    }
+
+    &:disabled {
+      cursor: progress;
+      opacity: 0.7;
+    }
+  }
+
+  .campo {
+    width: 100%;
+    /* Borde de campo con ≥ 3:1 sobre blanco (WCAG 1.4.11) */
+    border: 1.5px solid #8a929e;
+    border-radius: var(--radius-campo);
+    background: var(--color-superficie);
+    padding: 0.65rem 1rem;
+    transition:
+      border-color 200ms var(--ease-salida),
+      box-shadow 200ms var(--ease-salida);
+
+    &:hover:not(:focus) {
+      border-color: #6f7783;
+    }
+
+    &:focus {
+      outline: none;
+      border-color: var(--color-jade);
+      box-shadow: 0 0 0 3px rgb(0 152 135 / 0.18);
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--color-cinabrio);
+    }
+  }
+}
+
+/* Cifras alineadas en tablas y conteos (redesign-existing-projects) */
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Entrada escalonada (minimalist-ui / design-taste-frontend-v1): las filas de una lista
+ * aparecen en cascada, nunca todas de golpe. Cada una lleva style="--i: n". Solo transform + opacity.
+ */
+@keyframes entrada {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.entrada {
+  animation: entrada 600ms var(--ease-salida) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
