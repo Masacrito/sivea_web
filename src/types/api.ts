@@ -24,6 +24,8 @@ export interface Cuenta {
     coordinacion: Coordinacion | null
   }
   ultimo_acceso_en: string | null
+  /** Solo en la lista de usuarios: tiene la app abierta en un teléfono */
+  sesion_app?: boolean
 }
 
 /** Error que regresa la API: validación (422) o regla de negocio con código */
@@ -130,4 +132,156 @@ export interface Importacion {
   subida_por: string | null
   creada_en: string | null
   errores?: { fila: number; mensaje: string }[]
+}
+
+// Rúbricas (etapa 3)
+export type EstadoVersion = 'borrador' | 'publicada' | 'archivada'
+
+export type ConfigResultado =
+  | { tipo: 'todos_cumplen'; nivel_cumple: string; si: string; no: string }
+  | { tipo: 'suma'; umbrales: { min: number; etiqueta: string }[] }
+
+export interface VersionResumen {
+  id: number
+  version: number
+  estado: EstadoVersion
+  criterios_count: number
+  publicada_en: string | null
+  publicada_por: string | null
+  actualizada_en: string | null
+}
+
+export interface RubricaResumen {
+  id: number
+  codigo: string
+  nombre: string
+  aplica_a: 'FORMATIVA' | 'EXAMEN_FINAL'
+  activo: boolean
+  versiones: VersionResumen[]
+}
+
+export interface NivelRubrica {
+  id?: number
+  etiqueta: string
+  puntos: number
+}
+
+export interface CriterioRubrica {
+  id?: number
+  texto: string
+  ayuda: string | null
+  obligatorio: boolean
+  niveles: NivelRubrica[]
+}
+
+export interface VersionDetalle extends VersionResumen {
+  rubrica: Pick<RubricaResumen, 'id' | 'codigo' | 'nombre' | 'aplica_a'>
+  config_resultado: ConfigResultado
+  registros_count: number
+  criterios: CriterioRubrica[]
+}
+
+// Verificaciones y revisión (etapas 4 y 5)
+export type TipoVerificacion = 'FORMATIVA_1' | 'FORMATIVA_2' | 'EXAMEN_FINAL'
+export type EstadoVerificacion =
+  'borrador' | 'registrada' | 'observada' | 'en_correccion' | 'aceptada' | 'anulada'
+
+export interface VerificacionFila {
+  id: string
+  folio: string
+  tipo: TipoVerificacion
+  estado: EstadoVerificacion
+  resultado: string | null
+  capturada_en: string
+  educando: { id: number; clave_externa: string; nombre_completo: string }
+  modulo: { id: number; clave: string; nombre: string }
+  coordinacion: Coordinacion
+  registrado_por: PersonaBreve
+  evidencias_count: number
+  imagen_repetida: boolean
+}
+
+export interface PaginaRevision extends Pagina<VerificacionFila> {
+  totales: Partial<Record<EstadoVerificacion, number>>
+}
+
+export interface EvidenciaDetalle {
+  id: string
+  tipo: 'foto_formativa' | 'captura_examen' | 'otro'
+  origen: 'camara' | 'galeria' | 'escaner'
+  pagina: number
+  mime: string | null
+  ancho: number | null
+  alto: number | null
+  bytes: number | null
+  tomada_en: string | null
+  subida_completa: boolean
+  url: string | null
+  /** id y folio en null: el otro registro es de otra Coordinación de Zona */
+  repetida_en: { id: string | null; folio: string | null }[]
+}
+
+export interface EventoVerificacion {
+  id: number
+  accion: string
+  estado_anterior: EstadoVerificacion | null
+  estado_nuevo: EstadoVerificacion | null
+  cambios: Record<string, unknown> | null
+  revision: number
+  usuario: string | null
+  fecha: string | null
+}
+
+export interface VerificacionDetalle {
+  id: string
+  folio: string
+  tipo: TipoVerificacion
+  estado: EstadoVerificacion
+  revision: number
+  puntaje: number | null
+  resultado: string | null
+  observaciones: string | null
+  capturada_en: string
+  recibida_en: string | null
+  registrada_en: string | null
+  aceptada_en: string | null
+  ubicacion: { latitud: number; longitud: number } | null
+  educando: { id: number; clave_externa: string; nombre_completo: string; curp: string | null }
+  modulo: { id: number; clave: string; nombre: string }
+  coordinacion: Coordinacion
+  localidad: { id: number; municipio: string; nombre: string } | null
+  asesor: PersonaBreve | null
+  aplicador: PersonaBreve | null
+  registrado_por: PersonaBreve
+  examen: { id: number; fecha_programada: string; estado: EstadoExamen } | null
+  rubrica: {
+    version_id: number
+    codigo: string
+    nombre: string
+    version: number
+    criterios: {
+      id: number
+      orden: number
+      texto: string
+      obligatorio: boolean
+      niveles: { id: number; etiqueta: string; puntos: number }[]
+      respuesta: {
+        nivel_id: number
+        etiqueta: string | null
+        puntos: number
+        comentario: string | null
+      } | null
+    }[]
+  }
+  incidencias: { id: number; clave: string; descripcion: string; detalle: string | null }[]
+  evidencias: EvidenciaDetalle[]
+  historial: EventoVerificacion[]
+  observaciones_revision: {
+    id: number
+    texto: string
+    estado: 'abierta' | 'atendida'
+    autor: string | null
+    creada_en: string | null
+    atendida_en: string | null
+  }[]
 }

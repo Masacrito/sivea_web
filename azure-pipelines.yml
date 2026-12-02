@@ -1,0 +1,76 @@
+# SIVEA — panel web Vue (repo GitHub: Masacrito/sivea_web, rama main)
+# Push a main: pruebas y build -> despliegue en la VM.  Pull request a main: solo CI.
+# deploy/ (compose.yaml, Caddyfile, deploy.sh) vive en el repo del back.
+
+trigger:
+  branches:
+    include: [main]
+
+pr:
+  branches:
+    include: [main]
+
+pool: SIVEA-VM
+
+variables:
+  - group: sivea-prod
+
+stages:
+  - stage: CI
+    displayName: Pruebas, type-check y build
+    jobs:
+      - job: web
+        displayName: Web
+        steps:
+          - checkout: self
+            clean: true
+
+          - script: |
+              set -euo pipefail
+              # La etapa "build" del Dockerfile ya corre vue-tsc + vite build
+              docker build --target build -t sivea-web:ci .
+              docker run --rm sivea-web:ci sh -c "npx vitest run && npx oxlint . && npx eslint ."
+            displayName: vue-tsc, vite build, Vitest y lint
+
+  - stage: Deploy
+    displayName: Producción
+    dependsOn: CI
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'), ne(variables['Build.Reason'], 'PullRequest'))
+    jobs:
+      - deployment: web
+        displayName: Web
+        environment: sivea-produccion
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                  clean: true
+
+                - script: |
+                    set -euo pipefail
+                    mkdir -p "$(SIVEA_DIR)/sivea_web"
+                    rsync -a --delete \
+                      --exclude .git --exclude node_modules --exclude dist \
+                      ./ "$(SIVEA_DIR)/sivea_web/"
+                  displayName: Sincronizar código
+
+                - script: |
+                    set -euo pipefail
+                    cd "$(SIVEA_DIR)"
+                    if [ ! -f deploy/compose.yaml ] || [ ! -d sivea_back ]; then
+                      echo "##vso[task.logissue type=warning]Falta el back o deploy/; corre el pipeline de sivea_back"
+                      exit 0
+                    fi
+                    sed -i 's/\r$//' deploy/deploy.sh
+                    DOMINIO="$(DOMINIO)" DEMO="$(DEMO)" bash deploy/deploy.sh
+                  displayName: deploy.sh
+
+                - script: |
+                    if [ -f "$(SIVEA_DIR)/deploy/compose.yaml" ]; then
+                      curl -fsS --retry 10 --retry-delay 6 "https://$(DOMINIO)/" -o /dev/null
+                    fi
+                  displayName: Health check web
+
+                - script: docker image prune -f
+                  displayName: Limpiar imágenes viejas

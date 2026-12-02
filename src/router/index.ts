@@ -19,6 +19,8 @@ const VISTAS: Record<string, () => Promise<unknown>> = {
   catalogos: () => import('@/views/CatalogosView.vue'),
   usuarios: () => import('@/views/UsuariosView.vue'),
   importaciones: () => import('@/views/ImportacionesView.vue'),
+  rubricas: () => import('@/views/RubricasView.vue'),
+  revision: () => import('@/views/RevisionView.vue'),
 }
 
 const hijas: RouteRecordRaw[] = MODULOS.map((m) => ({
@@ -37,7 +39,19 @@ const router = createRouter({
       component: () => import('@/views/LoginView.vue'),
       meta: { publica: true, titulo: 'Iniciar sesión' },
     },
-    { path: '/', component: AppLayout, children: hijas },
+    {
+      path: '/',
+      component: AppLayout,
+      children: [
+        ...hijas,
+        {
+          path: 'revision/:id',
+          name: 'revision-detalle',
+          component: () => import('@/views/VerificacionView.vue'),
+          meta: { titulo: 'Detalle del registro', permisos: ['revisar_verificaciones'] },
+        },
+      ],
+    },
     {
       path: '/:ruta(.*)*',
       name: 'no-encontrado',

@@ -55,6 +55,8 @@ watch(
 
 <style scoped>
 .confirmacion {
+  /* El reset de Tailwind quita el margin: auto que centra el <dialog> */
+  margin: auto;
   width: min(28rem, calc(100vw - 2rem));
   border: 1px solid var(--color-borde);
   border-radius: var(--radius-tarjeta);

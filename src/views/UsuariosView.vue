@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, shallowRef } from 'vue'
-import { PhPencilSimple, PhPlus } from '@phosphor-icons/vue'
+import { PhDeviceMobile, PhPencilSimple, PhPlus } from '@phosphor-icons/vue'
 import { mensajeDeError } from '@/api/http'
 import { obtenerCatalogos, usuarios } from '@/api/panel'
 import { useListado } from '@/composables/useListado'
@@ -147,6 +147,25 @@ async function guardar() {
   }
 }
 
+// Liberar el teléfono (lo perdió o lo cambió): solo una sesión de app por persona
+const porLiberar = ref<Cuenta | null>(null)
+const liberando = ref(false)
+async function confirmarLiberar() {
+  const c = porLiberar.value
+  if (!c) return
+  liberando.value = true
+  try {
+    await usuarios.liberarTelefono(c.id_cuenta)
+    avisar(`${c.usuario.nombre} ya puede entrar a la app desde otro teléfono.`)
+    recargar()
+  } catch (e) {
+    avisar(mensajeDeError(e), 'error')
+  } finally {
+    liberando.value = false
+    porLiberar.value = null
+  }
+}
+
 // Activar / desactivar
 const porCambiar = ref<Cuenta | null>(null)
 const cambiandoEstado = ref(false)
@@ -247,6 +266,13 @@ async function confirmarEstado() {
               >
                 Folio {{ c.usuario.iniciales }}-{{ c.usuario.id_usuario }}-…
               </p>
+              <p
+                v-if="c.sesion_app"
+                class="mt-0.5 flex items-center gap-1 text-[13px] text-jade-800"
+              >
+                <PhDeviceMobile :size="14" weight="bold" aria-hidden="true" /> App abierta en un
+                teléfono
+              </p>
             </td>
             <td>
               <InsigniaEstado :tono="TONO_ROL[c.rol]">{{ NOMBRE_ROL[c.rol] }}</InsigniaEstado>
@@ -268,6 +294,14 @@ async function confirmarEstado() {
                 >
                   <PhPencilSimple :size="16" weight="bold" />
                   Editar<span class="sr-only"> {{ c.usuario.nombre }}</span>
+                </BotonAccion>
+                <BotonAccion
+                  v-if="c.sesion_app && auth.puede('activar_cuentas')"
+                  variante="fantasma"
+                  chico
+                  @click="porLiberar = c"
+                >
+                  Liberar teléfono<span class="sr-only"> de {{ c.usuario.nombre }}</span>
                 </BotonAccion>
                 <BotonAccion
                   v-if="
@@ -500,6 +534,19 @@ async function confirmarEstado() {
         se conservan.
       </template>
       <template v-else>Podrá volver a entrar con su usuario y contraseña.</template>
+    </DialogoConfirmacion>
+
+    <DialogoConfirmacion
+      :abierto="!!porLiberar"
+      :titulo="`¿Liberar el teléfono de ${porLiberar?.usuario.nombre}?`"
+      accion="Liberar teléfono"
+      peligro
+      :cargando="liberando"
+      @cancelar="porLiberar = null"
+      @confirmar="confirmarLiberar"
+    >
+      Se cierra su sesión en el teléfono actual para que entre desde otro. Úsalo si lo perdió o lo
+      cambió: los registros que tenga sin enviar en ese teléfono ya no se podrán mandar.
     </DialogoConfirmacion>
   </div>
 </template>

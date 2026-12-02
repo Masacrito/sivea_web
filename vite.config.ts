@@ -21,6 +21,8 @@ export default defineConfig({
     proxy: {
       '/api': { target: API },
       '/sanctum': { target: API },
+      // Evidencias firmadas cuando se usa el disco local en lugar de MinIO
+      '/storage': { target: API },
     },
   },
 })
